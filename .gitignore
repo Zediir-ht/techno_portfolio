@@ -1,0 +1,17 @@
+# OS
+.DS_Store
+Thumbs.db
+
+# PHP / uploads
+.env
+/vendor/
+assets/uploads/
+*.log
+*.sqlite
+
+# IDE
+.vscode/
+.idea/
+
+# node (if any)
+node_modules/
