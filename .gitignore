@@ -12,6 +12,8 @@ assets/uploads/
 # IDE
 .vscode/
 .idea/
+!.vscode/
+!.vscode/mcp.json
 
 # node (if any)
 node_modules/
