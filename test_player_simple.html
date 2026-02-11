@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test PlayerManager Simple</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #1a1a1a;
+            color: #fff;
+        }
+        h1 {
+            color: #00d9ff;
+            border-bottom: 2px solid #00d9ff;
+            padding-bottom: 10px;
+        }
+        .section {
+            background-color: #2a2a2a;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+            border-left: 4px solid #00d9ff;
+        }
+        .player-box {
+            background-color: #3a3a3a;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 5px;
+            border: 1px solid #555;
+        }
+        audio {
+            width: 100%;
+            margin: 10px 0;
+        }
+        button {
+            background-color: #00d9ff;
+            color: #000;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            margin: 5px;
+        }
+        button:hover {
+            background-color: #00b8cc;
+        }
+        .status {
+            background-color: #0a2a2a;
+            border-left: 4px solid #00d9ff;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 5px;
+            font-family: monospace;
+        }
+        .console {
+            background-color: #1a1a1a;
+            border: 1px solid #444;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 5px;
+            max-height: 300px;
+            overflow-y: auto;
+            font-family: monospace;
+            font-size: 12px;
+        }
+        .log-entry {
+            padding: 3px 0;
+            border-bottom: 1px solid #333;
+        }
+    </style>
+</head>
+<body>
+    <h1>🧪 Test PlayerManager Simple</h1>
+
+    <div class="section">
+        <h2>📝 Instructions</h2>
+        <ol>
+            <li>Créez d'abord un fichier audio simple : <code>test1.mp3</code> dans le dossier <code>assets/uploads/audio/</code></li>
+            <li>Créez un deuxième fichier : <code>test2.mp3</code></li>
+            <li>Puis revenez à cette page et testez</li>
+        </ol>
+        <p><strong>OU:</strong> Vous pouvez utiliser vos propres fichiers audio en changeant les URLs ci-dessous.</p>
+    </div>
+
+    <div class="section">
+        <h2>🎵 Lecteurs audio HTML5</h2>
+        
+        <div class="player-box">
+            <strong>Lecteur 1</strong>
+            <audio id="player1" controls>
+                <source src="assets/uploads/audio/Znorbimp3.p3" type="audio/mpeg">
+                Votre navigateur ne supporte pas l'audio.
+            </audio>
+        </div>
+
+        <div class="player-box">
+            <strong>Lecteur 2</strong>
+            <audio id="player2" controls>
+                <source src="assets/uploads/audio/Znorbimp3.p3" type="audio/mpeg">
+                Votre navigateur ne supporte pas l'audio.
+            </audio>
+        </div>
+
+        <div class="player-box">
+            <strong>Lecteur 3</strong>
+            <audio id="player3" controls>
+                <source src="assets/uploads/audio/Znorbimp3.p3" type="audio/mpeg">
+                Votre navigateur ne supporte pas l'audio.
+            </audio>
+        </div>
+    </div>
+
+    <div class="section">
+        <h2>📊 État du PlayerManager</h2>
+        <div class="status" id="status">État: En attente...</div>
+        <button onclick="showState()">Afficher l'état</button>
+        <button onclick="stopAll()">Arrêter tous</button>
+        <button onclick="clearLogs()">Effacer les logs</button>
+    </div>
+
+    <div class="section">
+        <h2>📋 Console</h2>
+        <div class="console" id="console"></div>
+    </div>
+
+    <script>
+        // ============================================
+        // PLAYER MANAGER
+        // ============================================
+
+        class PlayerManager {
+            constructor() {
+                this.activePlayer = null;
+                this.playerState = 'stopped';
+                this.allPlayers = [];
+                this.listeners = [];
+                
+                this.log('🎵 PlayerManager initialisé');
+                this.init();
+            }
+            
+            init() {
+                const audios = document.querySelectorAll('audio');
+                this.log(`🔊 ${audios.length} lecteur(s) détecté(s)`);
+                
+                audios.forEach((audio, index) => {
+                    this.registerPlayer(audio, index);
+                });
+            }
+            
+            registerPlayer(audio, index) {
+                this.allPlayers.push(audio);
+                
+                audio.addEventListener('play', () => {
+                    this.log(`▶️ Play du lecteur #${index}`);
+                    this.handlePlayerPlay(audio, index);
+                }, true);
+                
+                audio.addEventListener('pause', () => {
+                    this.log(`⏸️ Pause du lecteur #${index}`);
+                });
+                
+                audio.addEventListener('ended', () => {
+                    this.log(`✅ Fin du lecteur #${index}`);
+                });
+                
+                this.log(`✅ Lecteur #${index} enregistré`);
+            }
+            
+            handlePlayerPlay(audio, index) {
+                // Arrêter les autres lecteurs
+                if (this.activePlayer && this.activePlayer !== audio) {
+                    const oldIndex = this.allPlayers.indexOf(this.activePlayer);
+                    this.log(`⏹️ ARRÊT du lecteur #${oldIndex}`);
+                    this.activePlayer.pause();
+                    this.activePlayer.currentTime = 0;
+                }
+                
+                this.activePlayer = audio;
+                this.playerState = 'playing';
+                this.log(`✅ Lecteur #${index} est maintenant ACTIF`);
+                updateStatus();
+            }
+            
+            stopAll() {
+                this.allPlayers.forEach(audio => {
+                    if (!audio.paused) {
+                        audio.pause();
+                        audio.currentTime = 0;
+                    }
+                });
+                this.activePlayer = null;
+                this.playerState = 'stopped';
+                this.log('⏹️ Tous les lecteurs arrêtés');
+                updateStatus();
+            }
+            
+            getState() {
+                return {
+                    isPlaying: this.playerState === 'playing',
+                    activePlayer: this.activePlayer,
+                    activeIndex: this.activePlayer ? this.allPlayers.indexOf(this.activePlayer) : -1,
+                    totalPlayers: this.allPlayers.length
+                };
+            }
+            
+            log(msg) {
+                console.log(msg);
+                const time = new Date().toLocaleTimeString();
+                const entry = document.createElement('div');
+                entry.className = 'log-entry';
+                entry.textContent = `[${time}] ${msg}`;
+                document.getElementById('console').appendChild(entry);
+                document.getElementById('console').scrollTop = document.getElementById('console').scrollHeight;
+            }
+        }
+
+        let playerManager;
+
+        function updateStatus() {
+            const state = playerManager.getState();
+            const text = state.isPlaying ? `▶️ Lecteur #${state.activeIndex} en cours` : '⏹️ Arrêté';
+            document.getElementById('status').textContent = `État: ${text}`;
+        }
+
+        function showState() {
+            const state = playerManager.getState();
+            alert(`PlayerManager:\nActif: ${state.isPlaying}\nLecteur: #${state.activeIndex}\nTotal: ${state.totalPlayers}`);
+        }
+
+        function stopAll() {
+            playerManager.stopAll();
+        }
+
+        function clearLogs() {
+            document.getElementById('console').innerHTML = '';
+        }
+
+        // Initialisation
+        document.addEventListener('DOMContentLoaded', () => {
+            playerManager = new PlayerManager();
+            playerManager.log('✅ Page prête - Testez les lecteurs audio!');
+            updateStatus();
+        });
+    </script>
+</body>
+</html>

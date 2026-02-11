@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Player Manager - Arrêt automatique</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #1a1a1a;
+            color: #fff;
+        }
+        h1 {
+            color: #00d9ff;
+            border-bottom: 2px solid #00d9ff;
+            padding-bottom: 10px;
+        }
+        .test-section {
+            background-color: #2a2a2a;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+            border-left: 4px solid #00d9ff;
+        }
+        .player-box {
+            background-color: #3a3a3a;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 5px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        audio {
+            flex: 1;
+            min-width: 300px;
+        }
+        .status {
+            padding: 15px;
+            background-color: #0a2a2a;
+            border-left: 4px solid #00d9ff;
+            border-radius: 5px;
+            margin: 20px 0;
+            font-family: monospace;
+            font-size: 14px;
+        }
+        .console-output {
+            background-color: #1a1a1a;
+            border: 1px solid #444;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 20px 0;
+            max-height: 300px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+        }
+        .log-entry {
+            padding: 2px 0;
+            border-bottom: 1px solid #333;
+        }
+        .log-entry:last-child {
+            border-bottom: none;
+        }
+        button {
+            background-color: #00d9ff;
+            color: #000;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background-color 0.3s;
+        }
+        button:hover {
+            background-color: #00b8cc;
+        }
+        button:disabled {
+            background-color: #666;
+            cursor: not-allowed;
+        }
+        .instruction {
+            background-color: #2a4a2a;
+            border-left: 4px solid #00ff00;
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 5px;
+        }
+        .error {
+            background-color: #4a2a2a;
+            border-left: 4px solid #ff0000;
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 5px;
+        }
+        .success {
+            background-color: #2a4a2a;
+            border-left: 4px solid #00ff00;
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 5px;
+        }
+    </style>
+</head>
+<body>
+    <h1>🧪 Test Player Manager - Arrêt automatique des tracks</h1>
+
+    <!-- Instructions -->
+    <div class="instruction">
+        <h3>📝 Instructions de test</h3>
+        <ol>
+            <li>Ouvrez la <strong>console du navigateur</strong> (F12 ou Ctrl+Maj+I)</li>
+            <li>Cliquez sur Play sur le <strong>lecteur 1</strong></li>
+            <li>Pendant sa lecture, cliquez sur Play sur le <strong>lecteur 2</strong></li>
+            <li>Vérifiez que le <strong>lecteur 1 s'arrête automatiquement</strong></li>
+            <li>Consultez la console pour voir les logs du PlayerManager</li>
+        </ol>
+    </div>
+
+    <!-- État du PlayerManager -->
+    <div class="test-section">
+        <h2>📊 État du PlayerManager</h2>
+        <div class="status" id="playerStatus">
+            En attente d'initialisation...
+        </div>
+        <div>
+            <button onclick="showPlayerState()">Afficher l'état</button>
+            <button onclick="testStop()">Arrêter tous les lecteurs</button>
+        </div>
+    </div>
+
+    <!-- Tests des lecteurs -->
+    <div class="test-section">
+        <h2>🎵 Lecteurs de test</h2>
+        <p><strong>⚠️ NOTE:</strong> Utilisez vos propres fichiers audio locaux ou des exemples de test</p>
+        
+        <div class="player-box">
+            <span><strong>Lecteur 1:</strong></span>
+            <audio id="player1" controls>
+                <!-- Remplacez par votre chemin d'accès aux fichiers audio -->
+                <source src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" type="audio/mpeg">
+            </audio>
+        </div>
+
+        <div class="player-box">
+            <span><strong>Lecteur 2:</strong></span>
+            <audio id="player2" controls>
+                <source src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3" type="audio/mpeg">
+            </audio>
+        </div>
+
+        <div class="player-box">
+            <span><strong>Lecteur 3:</strong></span>
+            <audio id="player3" controls>
+                <source src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3" type="audio/mpeg">
+            </audio>
+        </div>
+    </div>
+
+    <!-- Résultats de test -->
+    <div class="test-section">
+        <h2>✅ Résultats de test</h2>
+        <div id="testResults"></div>
+    </div>
+
+    <!-- Console de débogage -->
+    <div class="test-section">
+        <h2>🔍 Console du PlayerManager</h2>
+        <div class="console-output" id="consoleOutput"></div>
+        <button onclick="clearConsole()" style="margin-top: 10px;">Effacer la console</button>
+    </div>
+
+    <!-- Script du Player Manager -->
+    <script>
+        // ============================================
+        // PLAYER MANAGER - CONTRÔLEUR CENTRAL AUDIO
+        // ============================================
+
+        class PlayerManager {
+            constructor() {
+                this.activePlayer = null;
+                this.playerState = 'stopped';
+                this.allPlayers = [];
+                this.listeners = [];
+                
+                this.log('🎵 PlayerManager initialisé');
+                this.init();
+            }
+            
+            init() {
+                const audios = document.querySelectorAll('audio');
+                this.log(`🔊 ${audios.length} lecteur(s) audio détecté(s)`);
+                
+                if (audios.length === 0) {
+                    this.log('⚠️ Aucun lecteur audio trouvé dans la page');
+                    return;
+                }
+                
+                audios.forEach((audio, index) => {
+                    this.registerPlayer(audio, index);
+                });
+                
+                this.log(`✅ ${this.allPlayers.length} lecteur(s) enregistré(s)`);
+            }
+            
+            registerPlayer(audio, index) {
+                this.allPlayers.push(audio);
+                
+                audio.addEventListener('play', (e) => {
+                    this.log(`▶️ Tentative de lecture du lecteur ${index}`);
+                    this.handlePlayerPlay(audio, index);
+                }, true);
+                
+                audio.addEventListener('pause', () => {
+                    this.log(`⏸️ Pause du lecteur ${index}`);
+                    this.handlePlayerPause(audio);
+                });
+                
+                audio.addEventListener('ended', () => {
+                    this.log(`✅ Fin du lecteur ${index}`);
+                    this.handlePlayerEnded(audio);
+                });
+                
+                this.log(`✅ Lecteur ${index} enregistré: ${audio.id}`);
+            }
+            
+            handlePlayerPlay(audio, index) {
+                this.log(`🎵 handlePlayerPlay appelé pour: ${audio.id}`);
+                
+                if (this.activePlayer && this.activePlayer !== audio) {
+                    const activeIndex = this.allPlayers.indexOf(this.activePlayer);
+                    this.log(`⏹️ Arrêt du lecteur ${activeIndex}: ${this.activePlayer.id}`);
+                    this.activePlayer.pause();
+                    this.activePlayer.currentTime = 0;
+                }
+                
+                this.activePlayer = audio;
+                this.playerState = 'playing';
+                
+                this.log(`✅ Lecteur actif maintenant: ${audio.id}`);
+                this.notifyListeners('play', { player: audio });
+                updateStatus();
+            }
+            
+            handlePlayerPause(audio) {
+                if (this.activePlayer === audio) {
+                    this.playerState = 'paused';
+                    this.log(`⏸️ ${audio.id} mis en pause`);
+                    this.notifyListeners('pause', { player: audio });
+                    updateStatus();
+                }
+            }
+            
+            handlePlayerEnded(audio) {
+                if (this.activePlayer === audio) {
+                    this.playerState = 'stopped';
+                    this.activePlayer = null;
+                    this.log(`🏁 ${audio.id} terminé`);
+                    this.notifyListeners('ended', { player: audio });
+                    updateStatus();
+                }
+            }
+            
+            play(target) {
+                const audio = typeof target === 'number' ? this.allPlayers[target] : target;
+                if (!audio) {
+                    this.log('❌ Lecteur non trouvé');
+                    return false;
+                }
+                audio.play().catch(err => this.log('❌ Erreur: ' + err.message));
+                return true;
+            }
+            
+            pause() {
+                if (this.activePlayer) {
+                    this.activePlayer.pause();
+                    return true;
+                }
+                this.log('⚠️ Aucun lecteur actif');
+                return false;
+            }
+            
+            stop() {
+                if (this.activePlayer) {
+                    this.activePlayer.pause();
+                    this.activePlayer.currentTime = 0;
+                    this.playerState = 'stopped';
+                    this.activePlayer = null;
+                    this.log('⏹️ Tous les lecteurs arrêtés');
+                    this.notifyListeners('stop');
+                    updateStatus();
+                    return true;
+                }
+                this.log('⚠️ Aucun lecteur actif');
+                return false;
+            }
+            
+            getState() {
+                return {
+                    isPlaying: this.playerState === 'playing',
+                    isPaused: this.playerState === 'paused',
+                    isStopped: this.playerState === 'stopped',
+                    activePlayer: this.activePlayer,
+                    activePlayerIndex: this.activePlayer ? this.allPlayers.indexOf(this.activePlayer) : -1,
+                    totalPlayers: this.allPlayers.length
+                };
+            }
+            
+            on(event, callback) {
+                this.listeners.push({ event, callback });
+            }
+            
+            notifyListeners(event, data = {}) {
+                this.listeners
+                    .filter(l => l.event === event)
+                    .forEach(l => l.callback(data));
+            }
+            
+            log(message) {
+                console.log(message);
+                addConsoleLog(message);
+            }
+        }
+
+        // Instance globale
+        let playerManager;
+
+        // Fonctions utilitaires
+        function updateStatus() {
+            const state = playerManager.getState();
+            document.getElementById('playerStatus').innerHTML = `
+                <strong>État:</strong> ${state.isStopped ? '⏹️ Arrêté' : state.isPlaying ? '▶️ Lecture' : state.isPaused ? '⏸️ Pause' : '❌ Inconnu'}<br>
+                <strong>Lecteur actif:</strong> ${state.activePlayer ? `${state.activePlayer.id} (index ${state.activePlayerIndex})` : 'Aucun'}<br>
+                <strong>Total de lecteurs:</strong> ${state.totalPlayers}
+            `;
+        }
+
+        function showPlayerState() {
+            const state = playerManager.getState();
+            alert(`État du PlayerManager:\n\n` +
+                  `isPlaying: ${state.isPlaying}\n` +
+                  `isPaused: ${state.isPaused}\n` +
+                  `isStopped: ${state.isStopped}\n` +
+                  `Lecteur actif: ${state.activePlayer ? state.activePlayer.id : 'Aucun'}\n` +
+                  `Total: ${state.totalPlayers}`);
+        }
+
+        function testStop() {
+            playerManager.stop();
+            updateStatus();
+        }
+
+        function addConsoleLog(message) {
+            const consoleDiv = document.getElementById('consoleOutput');
+            const entry = document.createElement('div');
+            entry.className = 'log-entry';
+            entry.textContent = new Date().toLocaleTimeString() + ' > ' + message;
+            consoleDiv.appendChild(entry);
+            consoleDiv.scrollTop = consoleDiv.scrollHeight;
+        }
+
+        function clearConsole() {
+            document.getElementById('consoleOutput').innerHTML = '';
+        }
+
+        // Initialisation
+        document.addEventListener('DOMContentLoaded', () => {
+            playerManager = new PlayerManager();
+            
+            playerManager.on('play', () => {
+                updateStatus();
+                playerManager.log('📢 Événement: Lecture démarrée');
+            });
+            
+            playerManager.on('pause', () => {
+                updateStatus();
+                playerManager.log('📢 Événement: Mise en pause');
+            });
+            
+            playerManager.on('ended', () => {
+                updateStatus();
+                playerManager.log('📢 Événement: Lecture terminée');
+            });
+            
+            playerManager.log('✅ Test page initialisée');
+            updateStatus();
+        });
+    </script>
+</body>
+</html>

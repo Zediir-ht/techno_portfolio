@@ -1,0 +1,131 @@
+# ===========================================
+# SECURITY HEADERS & HTACCESS CONFIG
+# ===========================================
+
+# Prevent directory listing
+Options -Indexes
+
+# Disable server signature
+ServerSignature Off
+
+# ===========================================
+# COMPRESSION & CACHING
+# ===========================================
+
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE text/html text/plain text/xml text/css text/javascript application/javascript
+</IfModule>
+
+# ===========================================
+# PROTECT SENSITIVE FILES
+# ===========================================
+
+# Deny access to sensitive files
+<FilesMatch "^(config|db|\.env|\.htaccess)">
+    Order allow,deny
+    Deny from all
+</FilesMatch>
+
+# ===========================================
+# URL REWRITING
+# ===========================================
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    
+    # Block PHP execution in uploads directory
+    RewriteCond %{REQUEST_URI} ^/techno-portfolio/assets/uploads/ [NC]
+    RewriteCond %{REQUEST_FILENAME} \.(php|phtml|php3|php4|php5|php6|phps|pht|phar)$ [NC]
+    RewriteRule ^(.*)$ - [F]
+    
+    # Remove index.php from URL if needed
+    # RewriteCond %{REQUEST_FILENAME} !-f
+    # RewriteCond %{REQUEST_FILENAME} !-d
+    # RewriteRule ^(.*)$ index.php/$1 [L]
+    
+    # Force HTTPS (uncomment in production)
+    # RewriteCond %{HTTPS} off
+    # RewriteRule ^(.*)$ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+</IfModule>
+
+# ===========================================
+# SECURITY HEADERS
+# ===========================================
+
+<IfModule mod_headers.c>
+    # Prevent MIME type sniffing
+    Header always set X-Content-Type-Options "nosniff"
+    
+    # Enable XSS protection
+    Header always set X-XSS-Protection "1; mode=block"
+    
+    # Prevent clickjacking
+    Header always set X-Frame-Options "SAMEORIGIN"
+    
+    # Referrer Policy
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    
+    # Permissions Policy
+    Header always set Permissions-Policy "geolocation=(), microphone=(), camera=()"
+    
+    # Remove server version
+    Header always unset X-Powered-By
+    Header unset X-Powered-By
+    
+    # HSTS (Uncomment for HTTPS only)
+    # Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+</IfModule>
+
+# ===========================================
+# CONTENT SECURITY POLICY
+# ===========================================
+
+<IfModule mod_headers.c>
+    Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self'; frame-src https://w.soundcloud.com; object-src 'none'; base-uri 'self'; form-action 'self';"
+</IfModule>
+
+# ===========================================
+# CACHE CONTROL
+# ===========================================
+
+<FilesMatch "\.(css|js|jpg|jpeg|png|gif|ico|svg|webp|woff|woff2)$">
+    Header set Cache-Control "max-age=31536000, public"
+</FilesMatch>
+
+<FilesMatch "\.(html|php)$">
+    Header set Cache-Control "max-age=3600, must-revalidate"
+</FilesMatch>
+
+# ===========================================
+# BLOCK COMMON ATTACKS
+# ===========================================
+
+# Block SQL injection attempts
+RewriteCond %{QUERY_STRING} (<|%3C).*script.*(>|%3E) [NC,OR]
+RewriteCond %{QUERY_STRING} UNION.*SELECT [NC,OR]
+RewriteCond %{QUERY_STRING} union.*select [NC]
+RewriteRule .* - [F]
+
+# Block XSS attempts
+RewriteCond %{QUERY_STRING} (<|%3C)(.*)script(>|%3E) [NC,OR]
+RewriteCond %{QUERY_STRING} javascript: [NC,OR]
+RewriteCond %{QUERY_STRING} on\w+= [NC]
+RewriteRule .* - [F]
+
+# Block access to certain file types
+<FilesMatch "\.(sql|ini|log|tmp|bak|swp|swo|psd|backup)$">
+    Order allow,deny
+    Deny from all
+</FilesMatch>
+
+# Deny direct access to PHP files in uploads (as fallback)
+<FilesMatch "^\.">
+    Order allow,deny
+    Deny from all
+</FilesMatch>
+
+# ===========================================
+# DISABLE DANGEROUS FUNCTIONS
+# ===========================================
+
+php_value disable_functions "exec,passthru,shell_exec,system,proc_open,popen,curl_exec,curl_multi_exec,parse_ini_file,show_source,eval,assert,file_get_contents,file_put_contents"

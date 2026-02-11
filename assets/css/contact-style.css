@@ -1,0 +1,224 @@
+/* ============================================
+   PAGE CONTACT - CONTACT STYLE
+   ============================================ */
+
+/* Container principal */
+.form-container {
+    max-width: 600px;
+    margin: 60px auto;
+    padding: var(--spacing-lg);
+    background: rgba(26, 26, 26, 0.85);
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+    animation: fadeIn 0.6s ease-out;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Titre principal */
+.form-container h1 {
+    font-size: var(--font-size-2xl);
+    color: var(--color-accent);
+    margin-bottom: var(--spacing-lg);
+    text-align: center;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    text-shadow: 0 0 20px rgba(251, 235, 87, 0.3);
+}
+
+/* Messages d'erreur et de succès */
+.form-container p {
+    padding: var(--spacing-md);
+    border-radius: 8px;
+    margin-bottom: var(--spacing-md);
+    font-weight: 500;
+    animation: slideIn 0.4s ease-out;
+}
+
+@keyframes slideIn {
+    from {
+        opacity: 0;
+        transform: translateX(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+.form-container p[style*="color: red"] {
+    background-color: rgba(255, 0, 110, 0.15);
+    border-left: 4px solid #ff006e;
+    color: #ff6b9d !important;
+}
+
+.form-container p[style*="color: green"] {
+    background-color: rgba(76, 175, 80, 0.15);
+    border-left: 4px solid #4caf50;
+    color: #81c784 !important;
+}
+
+/* Formulaire */
+form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+}
+
+/* Labels */
+label {
+    font-size: var(--font-size-sm);
+    color: var(--color-accent);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    margin-bottom: var(--spacing-xs);
+    display: block;
+}
+
+/* Inputs et textarea */
+input[type="text"],
+input[type="file"],
+textarea {
+    width: 100%;
+    padding: var(--spacing-sm);
+    background-color: rgba(10, 10, 10, 0.5);
+    border: 1px solid var(--color-border);
+    border-radius: 6px;
+    color: var(--color-text);
+    font-family: var(--font-body);
+    font-size: var(--font-size-base);
+    transition: var(--transition);
+    box-sizing: border-box;
+}
+
+input[type="text"]:focus,
+input[type="file"]:focus,
+textarea:focus {
+    outline: none;
+    border-color: var(--color-accent);
+    box-shadow: 0 0 12px rgba(251, 235, 87, 0.3);
+    background-color: rgba(10, 10, 10, 0.7);
+}
+
+/* Textarea spécifique */
+textarea {
+    resize: vertical;
+    min-height: 120px;
+    font-family: var(--font-body);
+}
+
+/* Input file */
+input[type="file"] {
+    padding: var(--spacing-sm);
+    cursor: pointer;
+}
+
+input[type="file"]::file-selector-button {
+    background: linear-gradient(135deg, var(--color-accent) 0%, #ffd60a 100%);
+    color: #0a0a0a;
+    border: none;
+    padding: var(--spacing-xs) var(--spacing-sm);
+    border-radius: 4px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: var(--transition);
+    margin-right: var(--spacing-sm);
+}
+
+input[type="file"]::file-selector-button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(251, 235, 87, 0.4);
+}
+
+/* Hidden input (token CSRF) */
+input[type="hidden"] {
+    display: none;
+}
+
+/* Bouton submit */
+button[type="submit"] {
+    padding: var(--spacing-md) var(--spacing-lg);
+    background: linear-gradient(135deg, var(--color-accent) 0%, #ffd60a 100%);
+    color: #0a0a0a;
+    border: none;
+    border-radius: 6px;
+    font-size: var(--font-size-base);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+    transition: var(--transition);
+    margin-top: var(--spacing-md);
+    box-shadow: 0 5px 20px rgba(251, 235, 87, 0.3);
+}
+
+button[type="submit"]:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 30px rgba(251, 235, 87, 0.5);
+}
+
+button[type="submit"]:active {
+    transform: translateY(-1px);
+}
+
+/* ============================================
+   RESPONSIVE DESIGN
+   ============================================ */
+
+@media (max-width: 768px) {
+    .form-container {
+        margin: 40px var(--spacing-md);
+        padding: var(--spacing-md);
+    }
+
+    .form-container h1 {
+        font-size: var(--font-size-xl);
+    }
+
+    input[type="text"],
+    input[type="file"],
+    textarea,
+    button[type="submit"] {
+        font-size: 16px; /* Évite le zoom sur mobile */
+    }
+}
+
+@media (max-width: 480px) {
+    .form-container {
+        margin: 30px var(--spacing-sm);
+        padding: var(--spacing-md);
+        border-radius: 8px;
+    }
+
+    .form-container h1 {
+        font-size: var(--font-size-lg);
+        margin-bottom: var(--spacing-md);
+    }
+
+    label {
+        font-size: 12px;
+    }
+
+    input[type="text"],
+    input[type="file"],
+    textarea {
+        padding: var(--spacing-xs) var(--spacing-sm);
+    }
+
+    button[type="submit"] {
+        padding: var(--spacing-md) var(--spacing-md);
+        font-size: 14px;
+    }
+}

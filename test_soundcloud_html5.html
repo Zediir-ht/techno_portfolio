@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test PlayerManager - SoundCloud + HTML5</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #0a0e27;
+            color: #e0e0e0;
+        }
+        
+        h1 {
+            color: #00d9ff;
+            border-bottom: 3px solid #00d9ff;
+            padding-bottom: 15px;
+            text-align: center;
+        }
+        
+        h2 {
+            color: #00d9ff;
+            margin-top: 30px;
+            border-left: 4px solid #00d9ff;
+            padding-left: 15px;
+        }
+        
+        .test-section {
+            background-color: #1a1f3a;
+            padding: 25px;
+            margin: 20px 0;
+            border-radius: 8px;
+            border-left: 4px solid #00d9ff;
+        }
+        
+        .player-box {
+            background-color: #2a2f4a;
+            padding: 20px;
+            margin: 15px 0;
+            border-radius: 6px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            border: 1px solid #444;
+        }
+        
+        .player-label {
+            font-weight: bold;
+            color: #00d9ff;
+            font-size: 14px;
+        }
+        
+        audio {
+            width: 100%;
+            outline: none;
+        }
+        
+        .soundcloud-player {
+            position: relative;
+            border-radius: 6px;
+            overflow: hidden;
+        }
+        
+        iframe {
+            display: block;
+            width: 100%;
+            border: none;
+            border-radius: 6px;
+        }
+        
+        .status {
+            background-color: #0a1f3a;
+            border-left: 4px solid #00d9ff;
+            padding: 20px;
+            border-radius: 6px;
+            margin: 20px 0;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+        
+        .console-output {
+            background-color: #0a0e27;
+            border: 1px solid #00d9ff;
+            padding: 15px;
+            border-radius: 6px;
+            margin: 20px 0;
+            max-height: 400px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+        }
+        
+        .log-entry {
+            padding: 4px 0;
+            border-bottom: 1px solid #333;
+            color: #00d9ff;
+        }
+        
+        .log-entry:last-child {
+            border-bottom: none;
+        }
+        
+        .log-entry.error {
+            color: #ff4444;
+        }
+        
+        .log-entry.success {
+            color: #44ff44;
+        }
+        
+        .log-entry.warning {
+            color: #ffaa00;
+        }
+        
+        button {
+            background-color: #00d9ff;
+            color: #0a0e27;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+            margin: 5px;
+        }
+        
+        button:hover {
+            background-color: #00b8cc;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 217, 255, 0.3);
+        }
+        
+        button:disabled {
+            background-color: #666;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .instruction {
+            background-color: #1a3a1a;
+            border-left: 4px solid #44ff44;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 6px;
+        }
+        
+        .warning-box {
+            background-color: #3a2a1a;
+            border-left: 4px solid #ffaa00;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 6px;
+        }
+        
+        .controls {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin: 20px 0;
+        }
+        
+        .demo-note {
+            background-color: #2a3a4a;
+            border-left: 4px solid #6699ff;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 5px;
+            font-size: 13px;
+        }
+    </style>
+</head>
+<body>
+    <h1>🧪 Test PlayerManager - SoundCloud + HTML5</h1>
+
+    <!-- Instructions -->
+    <div class="instruction">
+        <h3>📝 Scénarios de test</h3>
+        <ol>
+            <li><strong>Lecteur HTML5 → SoundCloud:</strong> Lancez le lecteur local, puis cliquez sur Play du SoundCloud (le local doit s'arrêter)</li>
+            <li><strong>SoundCloud → Lecteur HTML5:</strong> Lancez le SoundCloud, puis le lecteur local (le SoundCloud doit vous avertir)</li>
+            <li><strong>Deux lecteurs HTML5:</strong> Lancez le lecteur 1, puis le lecteur 2 (le 1 doit s'arrêter auto)</li>
+            <li><strong>Console:</strong> Ouvrez F12 pour voir les logs en temps réel</li>
+        </ol>
+    </div>
+
+    <!-- État du PlayerManager -->
+    <div class="test-section">
+        <h2>📊 État du système</h2>
+        <div class="status" id="playerStatus">
+            <strong>État:</strong> En attente d'initialisation...<br>
+            <strong>Lecteur actif:</strong> Aucun<br>
+            <strong>Total de lecteurs HTML5:</strong> 0
+        </div>
+        <div class="controls">
+            <button onclick="showPlayerState()">📊 Afficher l'état complet</button>
+            <button onclick="stopAll()">⏹️ Arrêter tous les lecteurs</button>
+            <button onclick="clearConsole()">🧹 Effacer la console</button>
+        </div>
+    </div>
+
+    <!-- Lecteurs HTML5 locaux -->
+    <div class="test-section">
+        <h2>🎵 Lecteurs HTML5 (Web Audio API - Générés localement)</h2>
+        
+        <div class="player-box">
+            <span class="player-label">▶️ Lecteur HTML5 #1 (Ton de test 440Hz)</span>
+            <audio id="player1" controls>
+                <!-- Sera rempli par Web Audio API -->
+            </audio>
+            <div class="demo-note">Cliquez sur Play - Son généré localement par Web Audio</div>
+        </div>
+
+        <div class="player-box">
+            <span class="player-label">▶️ Lecteur HTML5 #2 (Ton de test 880Hz)</span>
+            <audio id="player2" controls>
+                <!-- Sera rempli par Web Audio API -->
+            </audio>
+            <div class="demo-note">Cliquez sur Play - Son généré localement par Web Audio</div>
+        </div>
+    </div>
+
+    <!-- Lecteurs SoundCloud -->
+    <div class="test-section">
+        <h2>🎙️ Lecteurs SoundCloud (simulation)</h2>
+        
+        <div class="player-box">
+            <span class="player-label">🎙️ SoundCloud #1 (Simulation)</span>
+            <div class="soundcloud-player" id="soundcloud-demo" style="background-color: #555; padding: 20px; border-radius: 6px; text-align: center;">
+                <p style="margin: 0; color: #fff;">🎙️ Simulated SoundCloud Player</p>
+                <button id="sc-play-btn" onclick="simulateSoundCloudPlay()" style="margin-top: 10px;">▶️ Play (simulated)</button>
+            </div>
+            <div class="demo-note">Cliquez sur "Play" pour simuler un SoundCloud - Les lecteurs HTML5 doivent s'arrêter</div>
+        </div>
+    </div>
+
+    <!-- Console de débogage -->
+    <div class="test-section">
+        <h2>🔍 Logs du PlayerManager</h2>
+        <div class="console-output" id="consoleOutput">
+            <div class="log-entry success">Console prête...</div>
+        </div>
+    </div>
+
+    <!-- Notes importantes -->
+    <div class="warning-box">
+        <h3>⚠️ Notes importantes</h3>
+        <ul>
+            <li><strong>Limitation SoundCloud:</strong> Les iframes SoundCloud sont isolées (cross-origin). On ne peut pas les arrêter directement via JavaScript</li>
+            <li><strong>Solution implémentée:</strong> Quand vous cliquez sur Play d'un SoundCloud, les lecteurs HTML5 s'arrêtent automatiquement</li>
+            <li><strong>Cas inverse:</strong> Quand vous lancez un lecteur HTML5, le système détecte les SoundCloud et vous avertit</li>
+            <li><strong>Idéale:</strong> Une notification visuelle ou une pause automatique nécessiterait l'API SoundCloud Pro (payante)</li>
+        </ul>
+    </div>
+
+    <!-- Script du Player Manager -->
+    <script>
+        // ============================================
+        // PLAYER MANAGER - CONTRÔLEUR CENTRAL AUDIO
+        // ============================================
+
+        class PlayerManager {
+            constructor() {
+                this.activePlayer = null;
+                this.playerState = 'stopped';
+                this.allPlayers = [];
+                this.listeners = [];
+                
+                this.log('🎵 PlayerManager initialisé', 'success');
+                this.init();
+            }
+            
+            init() {
+                // 1. Enregistrer tous les lecteurs HTML5
+                const audios = document.querySelectorAll('audio');
+                this.log(`🔊 ${audios.length} lecteur(s) audio HTML5 détecté(s)`, 'warning');
+                
+                if (audios.length === 0) {
+                    this.log('⚠️ Aucun lecteur audio HTML5 trouvé', 'warning');
+                } else {
+                    audios.forEach((audio, index) => {
+                        this.registerPlayer(audio, index);
+                    });
+                }
+                
+                this.log(`✅ ${this.allPlayers.length} lecteur(s) HTML5 enregistré(s)`, 'success');
+                
+                // 2. Gestion des iframes SoundCloud
+                this.manageSoundCloudPlayers();
+            }
+            
+            registerPlayer(audio, index) {
+                this.allPlayers.push(audio);
+                
+                audio.addEventListener('play', (e) => {
+                    this.log(`▶️ Tentative de lecture du lecteur HTML5 #${index}`, 'warning');
+                    this.handlePlayerPlay(audio, index);
+                }, true);
+                
+                audio.addEventListener('pause', () => {
+                    this.log(`⏸️ Pause du lecteur HTML5 #${index}`, 'warning');
+                    this.handlePlayerPause(audio);
+                });
+                
+                audio.addEventListener('ended', () => {
+                    this.log(`✅ Fin du lecteur HTML5 #${index}`, 'success');
+                    this.handlePlayerEnded(audio);
+                });
+                
+                this.log(`✅ Lecteur HTML5 #${index} enregistré`, 'success');
+            }
+            
+            manageSoundCloudPlayers() {
+                const soundcloudContainers = document.querySelectorAll('.soundcloud-player');
+                this.log(`🎙️ ${soundcloudContainers.length} conteneur(s) SoundCloud détecté(s)`, 'warning');
+                
+                soundcloudContainers.forEach((container, index) => {
+                    const iframe = container.querySelector('iframe');
+                    
+                    // Si c'est une simulation (pas d'iframe), skip
+                    if (!iframe) {
+                        this.log(`ℹ️ Conteneur ${index} = simulation (pas d'iframe)`, 'warning');
+                        return;
+                    }
+                    
+                    const clickDetector = document.createElement('div');
+                    clickDetector.style.position = 'absolute';
+                    clickDetector.style.top = '0';
+                    clickDetector.style.left = '0';
+                    clickDetector.style.width = '100%';
+                    clickDetector.style.height = '100%';
+                    clickDetector.style.zIndex = '1';
+                    clickDetector.style.pointerEvents = 'auto';
+                    
+                    container.style.position = 'relative';
+                    container.appendChild(clickDetector);
+                    
+                    clickDetector.addEventListener('click', (e) => {
+                        this.log(`🎙️ Clic sur SoundCloud #${index} détecté`, 'warning');
+                        
+                        // Arrêter tous les lecteurs HTML5
+                        this.allPlayers.forEach((audio, audioIndex) => {
+                            if (!audio.paused) {
+                                this.log(`⏹️ Arrêt du lecteur HTML5 #${audioIndex}`, 'error');
+                                audio.pause();
+                                audio.currentTime = 0;
+                            }
+                        });
+                        
+                        this.activePlayer = null;
+                        this.playerState = 'soundcloud_playing';
+                        this.notifyListeners('soundcloud_playing', { index: index });
+                        updateStatus();
+                    });
+                    
+                    this.log(`✅ SoundCloud #${index} contrôlé`, 'success');
+                });
+            }
+            
+            handlePlayerPlay(audio, index) {
+                this.log(`🎵 Lecture lancée du lecteur HTML5 #${index}`, 'success');
+                
+                if (this.activePlayer && this.activePlayer !== audio) {
+                    const oldIndex = this.allPlayers.indexOf(this.activePlayer);
+                    this.log(`⏹️ Arrêt du lecteur HTML5 précédent #${oldIndex}`, 'error');
+                    this.activePlayer.pause();
+                    this.activePlayer.currentTime = 0;
+                }
+                
+                const soundcloudPlayers = document.querySelectorAll('.soundcloud-player iframe');
+                if (soundcloudPlayers.length > 0) {
+                    this.log(`🎙️ ${soundcloudPlayers.length} SoundCloud détecté(s) - Merci d'arrêter manuellement`, 'warning');
+                }
+                
+                this.activePlayer = audio;
+                this.playerState = 'playing';
+                this.notifyListeners('play', { player: audio });
+                updateStatus();
+            }
+            
+            handlePlayerPause(audio) {
+                if (this.activePlayer === audio) {
+                    this.playerState = 'paused';
+                    this.log(`⏸️ Lecteur mis en pause`, 'warning');
+                    this.notifyListeners('pause', { player: audio });
+                    updateStatus();
+                }
+            }
+            
+            handlePlayerEnded(audio) {
+                if (this.activePlayer === audio) {
+                    this.playerState = 'stopped';
+                    this.activePlayer = null;
+                    this.log(`🏁 Lecture terminée`, 'success');
+                    this.notifyListeners('ended', { player: audio });
+                    updateStatus();
+                }
+            }
+            
+            getState() {
+                return {
+                    isPlaying: this.playerState === 'playing',
+                    isPaused: this.playerState === 'paused',
+                    isStopped: this.playerState === 'stopped',
+                    activePlayer: this.activePlayer,
+                    activePlayerIndex: this.activePlayer ? this.allPlayers.indexOf(this.activePlayer) : -1,
+                    totalPlayers: this.allPlayers.length
+                };
+            }
+            
+            stop() {
+                if (this.activePlayer) {
+                    this.activePlayer.pause();
+                    this.activePlayer.currentTime = 0;
+                    this.playerState = 'stopped';
+                    this.activePlayer = null;
+                    this.log('⏹️ Tous les lecteurs HTML5 arrêtés', 'error');
+                    this.notifyListeners('stop');
+                    updateStatus();
+                    return true;
+                }
+                this.log('⚠️ Aucun lecteur actif', 'warning');
+                return false;
+            }
+            
+            on(event, callback) {
+                this.listeners.push({ event, callback });
+            }
+            
+            notifyListeners(event, data = {}) {
+                this.listeners
+                    .filter(l => l.event === event)
+                    .forEach(l => l.callback(data));
+            }
+            
+            log(message, type = 'default') {
+                console.log(message);
+                addConsoleLog(message, type);
+            }
+        }
+
+        // Instance globale
+        let playerManager;
+
+        // Fonctions utilitaires
+        function updateStatus() {
+            const state = playerManager.getState();
+            let statusText = '';
+            
+            if (state.isStopped && state.activePlayer === null) {
+                statusText = '⏹️ Arrêté - Aucun lecteur actif';
+            } else if (state.isPlaying) {
+                statusText = `▶️ En lecture - Lecteur HTML5 #${state.activePlayerIndex}`;
+            } else if (state.isPaused) {
+                statusText = `⏸️ Pause`;
+            }
+            
+            document.getElementById('playerStatus').innerHTML = `
+                <strong>État:</strong> ${statusText}<br>
+                <strong>Lecteur actif:</strong> ${state.activePlayer ? `HTML5 #${state.activePlayerIndex}` : 'Aucun'}<br>
+                <strong>Total de lecteurs HTML5:</strong> ${state.totalPlayers}
+            `;
+        }
+
+        function showPlayerState() {
+            const state = playerManager.getState();
+            alert(`État détaillé du PlayerManager:\n\n` +
+                  `isPlaying: ${state.isPlaying}\n` +
+                  `isPaused: ${state.isPaused}\n` +
+                  `isStopped: ${state.isStopped}\n` +
+                  `Lecteur actif: ${state.activePlayer ? `HTML5 #${state.activePlayerIndex}` : 'Aucun'}\n` +
+                  `Total de lecteurs HTML5: ${state.totalPlayers}`);
+        }
+
+        function stopAll() {
+            playerManager.stop();
+        }
+
+        function addConsoleLog(message, type = 'default') {
+            const consoleDiv = document.getElementById('consoleOutput');
+            const entry = document.createElement('div');
+            entry.className = `log-entry ${type}`;
+            const time = new Date().toLocaleTimeString();
+            entry.textContent = `[${time}] ${message}`;
+            consoleDiv.appendChild(entry);
+            consoleDiv.scrollTop = consoleDiv.scrollHeight;
+        }
+
+        function clearConsole() {
+            document.getElementById('consoleOutput').innerHTML = '';
+            playerManager.log('📋 Console effacée', 'success');
+        }
+
+        function simulateSoundCloudPlay() {
+            playerManager.log('🎙️ Simulation: Clic sur SoundCloud détecté', 'warning');
+            
+            // Arrêter tous les lecteurs HTML5
+            playerManager.allPlayers.forEach((audio, index) => {
+                if (!audio.paused) {
+                    playerManager.log(`⏹️ Arrêt du lecteur HTML5 #${index}`, 'error');
+                    audio.pause();
+                    audio.currentTime = 0;
+                }
+            });
+            
+            playerManager.playerState = 'soundcloud_playing';
+            playerManager.activePlayer = null;
+            playerManager.log('✅ SoundCloud simulation en lecture', 'success');
+            updateStatus();
+        }
+
+        function generateTestAudio() {
+            // Générer du son avec Web Audio API
+            const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            
+            // Générer un son pour le lecteur 1 (440 Hz - La)
+            const generateTone = (frequency, duration = 3) => {
+                const sampleRate = audioContext.sampleRate;
+                const buffer = audioContext.createBuffer(1, duration * sampleRate, sampleRate);
+                const data = buffer.getChannelData(0);
+                
+                const twoPi = Math.PI * 2;
+                for (let i = 0; i < buffer.length; i++) {
+                    data[i] = Math.sin((i * frequency * twoPi) / sampleRate) * 0.3;
+                }
+                return buffer;
+            };
+            
+            // Créer deux buffers audio différents
+            const tone440 = generateTone(440, 3);  // La (440 Hz)
+            const tone880 = generateTone(880, 3);  // La haute (880 Hz)
+            
+            // Convertir les buffers en Blob et créer des URLs
+            const bufferToBlob = (buffer) => {
+                const channelData = buffer.getChannelData(0);
+                const sampleRate = buffer.sampleRate;
+                
+                // Créer un WAV simple
+                const wavData = encodeWAV(channelData, sampleRate);
+                return new Blob([wavData], { type: 'audio/wav' });
+            };
+            
+            const encodeWAV = (samples, sampleRate) => {
+                const buffer = new ArrayBuffer(44 + samples.length * 2);
+                const view = new DataView(buffer);
+                
+                // Écrire l'en-tête WAV
+                const writeString = (offset, string) => {
+                    for (let i = 0; i < string.length; i++) {
+                        view.setUint8(offset + i, string.charCodeAt(i));
+                    }
+                };
+                
+                writeString(0, 'RIFF');
+                view.setUint32(4, 36 + samples.length * 2, true);
+                writeString(8, 'WAVE');
+                writeString(12, 'fmt ');
+                view.setUint32(16, 16, true);
+                view.setUint16(20, 1, true);  // PCM
+                view.setUint16(22, 1, true);  // Mono
+                view.setUint32(24, sampleRate, true);
+                view.setUint32(28, sampleRate * 2, true);
+                view.setUint16(32, 2, true);
+                view.setUint16(34, 16, true);
+                writeString(36, 'data');
+                view.setUint32(40, samples.length * 2, true);
+                
+                let offset = 44;
+                for (let i = 0; i < samples.length; i++, offset += 2) {
+                    view.setInt16(offset, samples[i] < 0 ? samples[i] * 0x8000 : samples[i] * 0x7FFF, true);
+                }
+                
+                return buffer;
+            };
+            
+            // Créer les blobs et URLs
+            const blob1 = bufferToBlob(tone440);
+            const blob2 = bufferToBlob(tone880);
+            
+            const url1 = URL.createObjectURL(blob1);
+            const url2 = URL.createObjectURL(blob2);
+            
+            // Ajouter les sources aux éléments audio
+            const player1 = document.getElementById('player1');
+            const player2 = document.getElementById('player2');
+            
+            player1.src = url1;
+            player2.src = url2;
+            
+            playerManager.log('✅ Sons de test générés avec Web Audio API', 'success');
+        }
+
+        // Initialisation
+        document.addEventListener('DOMContentLoaded', () => {
+            // Générer les fichiers audio d'abord
+            generateTestAudio();
+            
+            // Puis initialiser le PlayerManager
+            playerManager = new PlayerManager();
+            
+            playerManager.on('play', () => {
+                playerManager.log('📢 Événement: Lecteur HTML5 en lecture', 'success');
+                updateStatus();
+            });
+            
+            playerManager.on('pause', () => {
+                playerManager.log('📢 Événement: Lecteur HTML5 en pause', 'warning');
+                updateStatus();
+            });
+            
+            playerManager.on('soundcloud_playing', () => {
+                playerManager.log('📢 Événement: SoundCloud en lecture', 'success');
+                updateStatus();
+            });
+            
+            playerManager.log('✅ Page de test complètement initialisée', 'success');
+            updateStatus();
+        });
+    </script>
+</body>
+</html>
